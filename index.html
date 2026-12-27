@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쪽지 나무</title>
-<meta name="claude:search" content="쪽지를 적어 3D 붉은 양 곁에 걸고, 붉은 양이 받아 태우고 머리 위로 띄우는 화면. 바닷가 일출 앞에서 붉은 양를 손가락으로 돌려 본다. 붉은 양의 해 소원.">
+<title>2027년 붉은 양의 해 소원 적기</title>
+<meta property="og:title" content="2027년 붉은 양의 해 소원 적기">
+<meta property="og:description" content="붉은 양에게 2027년 소망을 건네 보세요.">
+<meta name="claude:search" content="2027년 소망을 적으면 붉은 양이 받아 모닥불에 태우고 하늘에 띄운다. 바닷가 일출에 갈매기가 나는 3D 화면. 소원 적기, 새해 소원.">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
@@ -180,6 +182,17 @@ function card(text){
   const c=new T.Mesh(new T.PlaneGeometry(1.5,1.5),m);scene.add(c);return c;
 }
 const move=(o,to,ms)=>{const from=o.position.clone();return tween(ms,k=>o.position.lerpVectors(from,to,k))};
+const KEY='wishes2027',spot=n=>V(n<4?[-2.1,-.7,.7,2.1][n]:[-1.4,0,1.4][n-4],n<4?7:5.5,0);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(memos.map(c=>c.userData.t)))}catch(e){}}
+function lock(){$('hang').disabled=true;$('text').disabled=true;$('text').placeholder='2027년 소망을 다 적었습니다';say('2027년 소망을 다 적었습니다.')}
+// bring back saved wishes on the next visit
+(async()=>{
+  let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+  if(!list.length)return;
+  busy=true;await document.fonts.load("64px 'Gowun Batang'").catch(()=>{});
+  list.slice(0,7).forEach((t,n)=>{const c=card(t);c.position.copy(spot(n));c.scale.setScalar(.8);c.userData={t,y:c.position.y};memos.push(c)});
+  busy=false;if(memos.length>=7)lock();
+})();
 $('hang').onclick=async()=>{
   const t=$('text').value.trim();
   if(busy||memos.length>=7)return;
@@ -204,14 +217,15 @@ $('hang').onclick=async()=>{
   const memo=card(t);memo.position.copy(dip);
   memos.push(memo);
   // reading order: four on the top row, then three below, left to right
-  const n=memos.length-1,to=V(n<4?[-2.1,-.7,.7,2.1][n]:[-1.4,0,1.4][n-4],n<4?7:5.5,0);
+  memo.userData.t=t;save();
+  const n=memos.length-1,to=spot(n);
   memo.userData.y=to.y;
   const via=V(to.x*.5,4.5,5);
   await tween(1800,k=>{memo.position.copy(dip.clone().lerp(via,k).lerp(via.clone().lerp(to,k),k));memo.scale.setScalar(.2+.6*k)});
   chime();sparkle(to);
   busy=false;
   if(memos.length<7){$('hang').disabled=false;say('소망이 떠올랐어요.')}
-  else{$('text').disabled=true;$('text').placeholder='2027년 소망을 다 적었습니다';say('2027년 소망을 다 적었습니다.')}
+  else lock();
 };
 $('text').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('hang').click()};
 const el=ren.domElement;let down=null,last=0;
