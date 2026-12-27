@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쪽지 나무</title>
+<meta name="claude:search" content="쪽지를 적어 3D 붉은 양 곁에 걸고, 붉은 양이 받아 태우고 머리 위로 띄우는 화면. 바닷가 일출 앞에서 붉은 양를 손가락으로 돌려 본다. 붉은 양의 해 소원.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#182338;color:#eee6d3;font-family:'Gowun Batang',serif;display:flex;flex-direction:column;align-items:center}
+h1{font-size:1.2rem;margin:14px 0 0}
+#stage{flex:1;min-height:0;width:100%;touch-action:none;overflow:hidden}
+canvas{display:block}
+#panel{width:100%;max-width:440px;padding:10px 16px 14px}
+#msg{margin:0 0 8px;min-height:1.5em;text-align:center;font-size:.9rem;overflow-wrap:anywhere}
+.row{display:flex;gap:8px}
+input,button{font:inherit;font-size:16px;border-radius:8px;border:0;padding:12px}
+input{flex:1;min-width:0;background:#eee6d3;color:#2b2118}
+button{background:#eee6d3;color:#182338;font-weight:700}
+#burn{background:#c8553d;color:#fff}
+.row+.row{margin-top:8px}
+.row[hidden]{display:none}
+button:disabled{opacity:.35}
+#stage{background:radial-gradient(circle at 50% 40%,#ffc966cc 0,#ffb347aa 36px,transparent 150px),linear-gradient(#35456f 0,#e8786a 28%,#ffc37a 40%,#2f6d8c 40.3%,#1d4663 75%,#d9b37c 100%)}
+</style>
+</head>
+<body>
+<h1>2027년 정미년 붉은 양의 해</h1>
+<p style="margin:4px 12px 10px;font-size:.85rem;text-align:center">한 번 적으면 삭제는 안 됩니다. 신중하게 적어 주세요.</p>
+<div id="stage"></div>
+<div id="panel">
+<p id="msg" aria-live="polite">적어서 붉은 양에게 주세요.</p>
+<div class="row"><input id="text" maxlength="60" placeholder="2027년 소망을 적어 주세요" aria-label="소망 내용"><button id="hang">완료</button></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),say=t=>$('msg').textContent=t;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,100),ren=new T.WebGLRenderer({antialias:true,alpha:true});
+ren.localClippingEnabled=true;ren.setPixelRatio(Math.min(devicePixelRatio,2));$('stage').append(ren.domElement);
+cam.position.set(0,4,13);cam.lookAt(0,3,0);
+scene.add(new T.HemisphereLight(0xbcd0ff,0x3a2a20,.85));
+const moon=new T.DirectionalLight(0xfff0c8,.7);moon.position.set(5,8,6);scene.add(moon);
+const world=new T.Group();scene.add(world);
+const mat=c=>new T.MeshLambertMaterial({color:c}),bark=mat(0x6b4a36);
+const ground=new T.Mesh(new T.CircleGeometry(4,48),mat(0xd9b37c));ground.rotation.x=-Math.PI/2;world.add(ground);
+const wool=mat(0xc8382f),skin=mat(0xf1d3b3),dark=mat(0x2a1c14),horn=mat(0xe8b84a),hoof=mat(0xf1d3b3),ball=new T.SphereGeometry(1,20,16);
+function part(m,x,y,z,sx,sy,sz){const p=new T.Mesh(ball,m);p.position.set(x,y,z);p.scale.set(sx,sy,sz);world.add(p)}
+part(wool,0,1.45,-.2,1.4,1.15,1.3);
+for(let i=0;i<70;i++){const y=1-2*(i+.5)/70,r=Math.sqrt(1-y*y),a=i*2.4;part(wool,Math.cos(a)*r*1.35,Math.max(.4,1.45+y*1.1),-.2+Math.sin(a)*r*1.25,.4,.4,.4)}
+part(skin,0,2.85,1.2,.75,.85,.65);{ // nose: upside-down triangle, mouth: line down from the nose that splits into two curves
+  const tri=new T.Shape();tri.moveTo(-.07,.06);tri.quadraticCurveTo(0,.09,.07,.06);tri.quadraticCurveTo(.14,.04,.09,-.02);tri.lineTo(.035,-.065);tri.quadraticCurveTo(0,-.095,-.035,-.065);tri.lineTo(-.09,-.02);tri.quadraticCurveTo(-.14,.04,-.07,.06);
+  const nose=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:.03,bevelThickness:.035,bevelSize:.025,bevelSegments:6,curveSegments:16}),mat(0xf2848f));nose.position.set(0,2.7,1.82);world.add(nose);
+  const line=c=>world.add(new T.Mesh(new T.TubeGeometry(c,16,.018,8),dark));
+  line(new T.LineCurve3(V(0,2.64,1.86),V(0,2.54,1.853)));
+  for(const d of [-1,1])line(new T.QuadraticBezierCurve3(V(0,2.54,1.853),V(d*.07,2.44,1.84),V(d*.17,2.52,1.82)));
+}
+for(const [x,y] of [[-.45,3.52],[0,3.66],[.45,3.52]])part(wool,x,y,1.2,.38,.35,.38);
+for(const d of [-1,1]){
+  part(dark,d*.3,3,1.82,.09,.11,.06);part(new T.MeshBasicMaterial({color:0xffffff}),d*.3-.028,3.04,1.877,.03,.034,.012);part(skin,d*.88,3.15,1.24,.42,.2,.17);part(wool,d*1.05,1.85,.6,.36,.36,.36);
+  // ram horn: starts on top of the head, curls back, down and forward around the ear
+  for(let i=0;i<=60;i++){const k=i/60,a=Math.PI/2+k*Math.PI*1.55,R=.58-.2*k,r=.19-.13*k;part(horn,d*(.55+.75*Math.sqrt(k)),3+R*Math.sin(a),1+R*Math.cos(a),r,r,r)}
+  part(wool,d*1.05,.6,.3,.6,.6,.75);part(hoof,d*1.15,.32,1.05,.33,.31,.34);
+}
+const slots=[];
+for(let i=0;i<12;i++){const a=(i%6)*Math.PI/3+(i<6?.55:1.07),y=i<6?2.6:5.4;slots.push(V(Math.sin(a)*2.7,y,Math.cos(a)*2.7))}
+const logGeo=new T.CylinderGeometry(.14,.14,1.3,8),flames=[];
+for(const r of [.6,-.6]){const l=new T.Mesh(logGeo,mat(0x6b4a36));l.position.set(0,.15,2.7);l.rotation.set(0,r,Math.PI/2);world.add(l)}
+// teardrop flames: one tall core and small side tongues, plus a ring of stones
+const drop=new T.LatheGeometry([[0,0],[.6,.08],[1,.28],[.82,.5],[.45,.72],[.18,.88],[0,1]].map(([r,y])=>new T.Vector2(r,y)),14);
+[[0xe8431a,.34,1.05,0,0,0,.85],[0xff7a1f,.2,.72,-.27,.05,.3,.9],[0xff7a1f,.2,.8,.27,.02,-.3,.9],[0xffb020,.22,.74,0,.14,0,.95],[0xffe27a,.12,.44,0,.25,0,1]].forEach(([c,r,h,x,z,tilt,o])=>{
+  const f=new T.Mesh(drop,new T.MeshBasicMaterial({color:c,transparent:true,opacity:o}));
+  f.position.set(x,.18,2.7+z);f.rotation.z=tilt;f.scale.set(r,h,r);f.userData={r,h,tilt};world.add(f);flames.push(f);
+});
+const rock=new T.DodecahedronGeometry(.17,0),gray=mat(0x8d8078);
+for(let i=0;i<11;i++){const a=i/11*6.283,m=new T.Mesh(rock,gray);m.position.set(Math.cos(a)*.82,.1,2.7+Math.sin(a)*.62);m.rotation.set(a,a*2,0);m.scale.y=.7;world.add(m)}
+const warm=new T.PointLight(0xff8a2a,.8,6);warm.position.set(0,1,3.2);world.add(warm);
+function sheet(text){
+  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+  x.fillStyle='#f3ead2';x.fillRect(0,0,512,512);x.fillStyle='#2b2118';const px=text.length>30?48:text.length>12?68:100;x.font=px+"px 'Gowun Batang',serif";x.textAlign='center';x.textBaseline='middle';
+  const lines=[''];for(const ch of text){if(x.measureText(lines[lines.length-1]+ch).width>450)lines.push('');lines[lines.length-1]+=ch}
+  lines.forEach((l,i)=>x.fillText(l,256,256+(i-(lines.length-1)/2)*px*1.25));
+  return new T.CanvasTexture(c);
+}
+function tween(ms,f){return new Promise(done=>{const t0=performance.now();(function s(now){const p=Math.max(0,Math.min((now-t0)/ms,1));f(p*p*(3-2*p),p);p<1?requestAnimationFrame(s):done()})(t0)})}
+const spark=new T.SphereGeometry(.04,5,5),fire=[0xffb547,0xff6a1f].map(c=>new T.MeshBasicMaterial({color:c}));
+function ember(at){
+  const m=new T.Mesh(spark,fire[Math.random()<.5?0:1]);m.position.copy(at);scene.add(m);
+  const dx=Math.random()-.5,up=.6+Math.random();
+  tween(900,(_,p)=>{m.position.set(at.x+dx*p,at.y+up*p,at.z);m.scale.setScalar(1.3-p)}).then(()=>scene.remove(m));
+}
+let busy=false;const memos=[];
+let ac=null,noise=null;
+function audio(){
+  try{
+    if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    ac.resume();
+  }catch(e){ac=null}
+}
+function hiss(at,len,type,freq,vol,attack){
+  if(!ac)return;
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+at;
+  src.buffer=noise;src.loop=true;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  src.connect(f).connect(g).connect(ac.destination);src.start(t,Math.random(),len);
+}
+let music=false,bar=0;
+function tone(f,at,len,vol,attack){
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05);
+}
+function startMusic(){
+  audio();if(!ac||music)return;music=true;
+  const chords=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]];
+  const play=()=>{
+    if(ac.state!=='running')return;
+    const c=chords[bar++%4];
+    c.forEach(f=>tone(f,0,4.6,.035,1.2));
+    [0,1,2,1].forEach((k,i)=>tone(c[k]*(i===3?4:2),i*1+.1,1.6,.05,.03));
+  };
+  ac.resume().then(()=>{play();setInterval(play,4000);waves();setInterval(waves,5500);setTimeout(gullCall,2500)});
+  setInterval(()=>{if(ac.state==='running'&&Math.random()<.65)hiss(Math.random()*.1,.015+Math.random()*.03,'highpass',1500+Math.random()*2500,.03+Math.random()*.08,.002)},170);
+}
+function waves(){if(ac&&ac.state==='running'){hiss(0,6.5,'lowpass',450,.07,2.8);hiss(2.2,3.5,'bandpass',1400,.012,1.2)}}
+function gullCall(){
+  if(ac&&ac.state==='running')for(let i=0;i<2+(Math.random()*2|0);i++){
+    const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+i*.32;
+    o.type='sawtooth';o.frequency.setValueAtTime(1000,t);o.frequency.linearRampToValueAtTime(1550,t+.07);o.frequency.exponentialRampToValueAtTime(850,t+.27);
+    f.type='bandpass';f.frequency.value=1800;f.Q.value=2;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.022,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.28);
+    o.connect(f).connect(g).connect(ac.destination);o.start(t);o.stop(t+.3);
+  }
+  setTimeout(gullCall,7000+Math.random()*7000);
+}
+addEventListener('pointerup',startMusic);addEventListener('keydown',startMusic);
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+function burnSound(){
+  hiss(0,.6,'bandpass',700,.5,.2);hiss(0,2.8,'lowpass',450,.4,.4);
+  for(let i=0;i<60;i++)hiss(Math.random()*2.6,.015+Math.random()*.04,'highpass',1200+Math.random()*3000,.1+Math.random()*.4,.002);
+}
+function chime(){
+  if(!ac)return;
+  // fairy-dust sound: a quick rising run, then scattered high twinkles
+  const note=(f,at,len,vol,type)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05)};
+  [1047,1319,1568,2093,2637].forEach((f,i)=>note(f,i*.055,.7,.13,'triangle'));
+  for(let i=0;i<14;i++)note([2093,2349,2637,3136,3520,4186][Math.random()*6|0],.25+i*.07+Math.random()*.04,.25,.05,'sine');
+}
+const starShape=new T.Shape();
+for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.45:1;starShape[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
+const gem=new T.ShapeGeometry(starShape);
+function sparkle(at){
+  for(let i=0;i<36;i++){
+    const m=new T.Mesh(gem,new T.MeshBasicMaterial({color:[0xffffff,0xffe066,0xffb3d1,0xbfe8ff][i%4],transparent:true,depthWrite:false}));
+    const a=Math.random()*6.283,r=.6+Math.random()*1.4,size=.08+Math.random()*.12,phase=Math.random()*6;
+    scene.add(m);
+    tween(900+Math.random()*800,(_,p)=>{
+      const d=r*(1-Math.pow(1-p,3)),tw=.5+Math.abs(Math.sin(p*18+phase));
+      m.position.set(at.x+Math.cos(a)*d,at.y+Math.sin(a)*d-p*p*.6,at.z+.3);
+      m.scale.setScalar(size*tw);m.rotation.z=phase+p*2;m.material.opacity=1-p*p;
+    }).then(()=>{scene.remove(m);m.material.dispose()});
+  }
+}
+const tube=new T.CylinderGeometry(.22,.27,1,12),arms=[-1,1].map(d=>{
+  const arm=new T.Mesh(tube,wool),hand=new T.Mesh(ball,hoof);hand.scale.set(.27,.27,.27);
+  world.add(arm,hand);return{d,arm,hand};
+});
+function reach(at){
+  for(const {d,arm,hand} of arms){
+    const from=V(d*1.05,1.85,.6),to=V(at.x+d*.68,at.y+.28,at.z+.05),v=to.clone().sub(from);
+    arm.position.copy(from).addScaledVector(v,.5);arm.scale.y=v.length();arm.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());
+    hand.position.copy(to);
+  }
+}
+const lap=V(0,.55,1.5);reach(lap);
+function card(text){
+  const m=new T.MeshBasicMaterial({map:sheet(text),side:T.DoubleSide});
+  const c=new T.Mesh(new T.PlaneGeometry(1.5,1.5),m);scene.add(c);return c;
+}
+const move=(o,to,ms)=>{const from=o.position.clone();return tween(ms,k=>o.position.lerpVectors(from,to,k))};
+$('hang').onclick=async()=>{
+  const t=$('text').value.trim();
+  if(busy||memos.length>=7)return;
+  if(!t)return say('소망을 먼저 적어주세요.');
+  busy=true;audio();hiss(0,.35,'highpass',2500,.2,.05);$('hang').disabled=true;$('text').value='';$('text').blur();
+  await document.fonts.load("64px 'Gowun Batang'").catch(()=>{});
+  const c=card(t),m=c.material;c.position.set(0,3,6);c.scale.setScalar(.8);world.rotation.y=0;
+  const hold=V(0,1.75,2.3),dip=V(0,1.45,2.7);
+  await tween(900,k=>{c.position.lerpVectors(V(0,3,6),hold,k);reach(lap.clone().lerp(hold,k))});
+  say('붉은 양이 두 손으로 잡았어요.');await tween(900,()=>{});
+  await tween(1100,k=>{c.position.lerpVectors(hold,dip,k);reach(c.position)});
+  say('타고 있어요…');burnSound();
+  const plane=new T.Plane(V(0,1,0),0);m.clippingPlanes=[plane];m.needsUpdate=true;
+  await tween(2600,(_,q)=>{
+    const y=.85+1.3*q;plane.constant=-y;
+    m.color.setHex(0xffffff).lerp(new T.Color(0x7a3a18),q);
+    warm.intensity=.8+Math.random()*1.5;
+    ember(V((Math.random()-.5)*1.1,y,2.75));
+  });
+  warm.intensity=.8;scene.remove(c);
+  tween(900,k=>reach(dip.clone().lerp(lap,k)));
+  const memo=card(t);memo.position.copy(dip);
+  memos.push(memo);
+  // reading order: four on the top row, then three below, left to right
+  const n=memos.length-1,to=V(n<4?[-2.1,-.7,.7,2.1][n]:[-1.4,0,1.4][n-4],n<4?7:5.5,0);
+  memo.userData.y=to.y;
+  const via=V(to.x*.5,4.5,5);
+  await tween(1800,k=>{memo.position.copy(dip.clone().lerp(via,k).lerp(via.clone().lerp(to,k),k));memo.scale.setScalar(.2+.6*k)});
+  chime();sparkle(to);
+  busy=false;
+  if(memos.length<7){$('hang').disabled=false;say('소망이 떠올랐어요.')}
+  else{$('text').disabled=true;$('text').placeholder='2027년 소망을 다 적었습니다';say('2027년 소망을 다 적었습니다.')}
+};
+$('text').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('hang').click()};
+const el=ren.domElement;let down=null,last=0;
+el.onpointerdown=e=>{down=e.clientX;last=e.clientX;el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(down===null||busy)return;world.rotation.y+=(e.clientX-last)*.008;last=e.clientX};
+el.onpointerup=()=>{down=null};
+new ResizeObserver(()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.position.z=Math.max(13,9/cam.aspect);cam.updateProjectionMatrix()}).observe($('stage'));
+const wing=new T.Shape();wing.moveTo(0,.07);wing.quadraticCurveTo(.3,.24,.75,0);wing.quadraticCurveTo(.3,.08,0,-.07);
+const wingGeo=new T.ShapeGeometry(wing),white=new T.MeshBasicMaterial({color:0xfff8ee,side:T.DoubleSide});
+const gulls=[[0,5.9,-6,.9,.8],[5,5,-7,.7,.65],[9,6.6,-9,.8,.75],[13,4.7,-8,.6,.55]].map(([x,y,z,speed,size])=>{
+  const g=new T.Group(),wings=[1,-1].map(d=>{const h=new T.Group(),m=new T.Mesh(wingGeo,white);m.scale.x=d;h.add(m);g.add(h);return h});
+  g.scale.setScalar(size);scene.add(g);return{g,wings,x,y,z,speed};
+});
+ren.setAnimationLoop(t=>{
+  gulls.forEach((b,i)=>{const x=(b.x+t/1000*b.speed)%18-9,flap=Math.sin(t/160+i*2)*.45;b.g.position.set(x,b.y+Math.sin(t/900+i)*.2,b.z);b.wings[0].rotation.z=flap;b.wings[1].rotation.z=-flap});flames.forEach((f,i)=>{const {r,h,tilt}=f.userData,w=Math.sin(t/90+i*2)+Math.sin(t/53+i*5)*.5;f.scale.set(r*(1-w*.05),h*(1+w*.11),r*(1-w*.05));f.rotation.z=tilt+Math.sin(t/140+i*3)*.08});memos.forEach((c,i)=>{if(!busy)c.position.y=c.userData.y+Math.sin(t/800+i)*.1});ren.render(scene,cam)});
+</script>
+</body>
+</html>
